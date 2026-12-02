@@ -2,6 +2,7 @@ import { Plugin } from "obsidian";
 import { BacklinksAdapter } from "./adapters/backlinks";
 import { CanvasAdapter } from "./adapters/canvas";
 import { ExplorerAdapter } from "./adapters/explorer";
+import { GraphAdapter } from "./adapters/graph";
 import { TabsAdapter } from "./adapters/tabs";
 import type { LocationAdapter } from "./adapters/types";
 import { DEFAULT_SETTINGS, DisplayTitleSettingTab, type DisplayTitleSettings, type LocationKey } from "./settings";
@@ -21,6 +22,7 @@ export default class DisplayTitlePlugin extends Plugin {
     this.adapters.explorer = new ExplorerAdapter(this, this.titles);
     this.adapters.backlinks = new BacklinksAdapter(this, this.titles);
     this.adapters.canvas = new CanvasAdapter(this, this.titles);
+    this.adapters.graph = new GraphAdapter(this, this.titles);
     this.app.workspace.onLayoutReady(() => this.reconfigure());
   }
 

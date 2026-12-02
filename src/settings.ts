@@ -1,7 +1,7 @@
 import { App, PluginSettingTab, Setting } from "obsidian";
 import type DisplayTitlePlugin from "./main";
 
-export type LocationKey = "tabs" | "explorer" | "backlinks" | "canvas";
+export type LocationKey = "tabs" | "explorer" | "backlinks" | "canvas" | "graph";
 
 export interface DisplayTitleSettings {
   properties: string[];
@@ -10,7 +10,7 @@ export interface DisplayTitleSettings {
 
 export const DEFAULT_SETTINGS: DisplayTitleSettings = {
   properties: ["title"],
-  locations: { tabs: true, explorer: true, backlinks: true, canvas: true },
+  locations: { tabs: true, explorer: true, backlinks: true, canvas: true, graph: true },
 };
 
 const LOCATION_LABELS: Record<LocationKey, string> = {
@@ -18,6 +18,7 @@ const LOCATION_LABELS: Record<LocationKey, string> = {
   explorer: "File explorer",
   backlinks: "Backlinks",
   canvas: "Canvas cards",
+  graph: "Graph view",
 };
 
 export class DisplayTitleSettingTab extends PluginSettingTab {
