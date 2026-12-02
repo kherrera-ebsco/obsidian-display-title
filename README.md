@@ -1,0 +1,25 @@
+# Display Title
+
+Private Obsidian plugin (not for distribution). Shows a frontmatter value instead of the filename in tabs, the window title, the file explorer, backlinks and canvas cards.
+
+- Properties are tried in order; the first with a value wins. Arrays use their first item. Links show their display text. No value: the normal filename shows.
+- Settings: ordered property list (built-in default is `title`) and an on/off toggle per location.
+- Display only: never writes to or renames notes.
+
+## Develop
+
+```sh
+npm install   # see docs/dependencies.md for the dependency age/CVE rules
+npm test
+npm run build
+scripts/install.sh [vault]   # builds, symlinks dist/ into the vault, enables the plugin, seeds data.json
+```
+
+## Known limitations
+
+Built against Obsidian 1.15.1 using undocumented internals (see `docs/superpowers/specs`). An Obsidian update can silently stop a location from working; the others keep working.
+
+- The explorer sorts by filename, not by displayed title.
+- Backlink and canvas rows are matched to notes by their filename text (`getFirstLinkpathDest`), so duplicate basenames in different folders may resolve to the wrong note.
+- Backlink and canvas rewriting only covers the main window, not popout windows.
+- Other places that show a note name (search results, link suggestions, hover previews, graph) are not changed.
