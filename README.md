@@ -2,7 +2,7 @@
 
 Private Obsidian plugin (not for distribution). Shows a frontmatter value instead of the filename in tabs, the window title, the file explorer, backlinks, canvas cards and the graph view (global and local).
 
-- Properties are tried in order; the first with a value wins. Arrays use their first item. Links show their display text. No value: the normal filename shows.
+- Properties are tried in order; the first with a value wins. Arrays use their first non-empty item. Links show their display text. No value: the normal filename shows.
 - Settings: ordered property list (built-in default is `title`) and an on/off toggle per location.
 - Display only: never writes to or renames notes.
 

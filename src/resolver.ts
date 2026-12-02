@@ -10,9 +10,18 @@ function linkText(value: string): string {
 }
 
 function scalar(value: unknown): string | null {
-  const first = Array.isArray(value) ? value[0] : value;
-  if (typeof first === "string") return linkText(first).trim() || null;
-  if (typeof first === "number" || typeof first === "boolean") return String(first);
+  if (typeof value === "string") return linkText(value).trim() || null;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  return null;
+}
+
+/** A scalar value, or the first non-empty scalar item of an array. */
+function firstValue(value: unknown): string | null {
+  if (!Array.isArray(value)) return scalar(value);
+  for (const item of value) {
+    const t = scalar(item);
+    if (t) return t;
+  }
   return null;
 }
 
@@ -23,7 +32,7 @@ export function resolveTitle(
 ): string | null {
   if (!frontmatter) return null;
   for (const p of properties) {
-    const t = scalar(frontmatter[p]);
+    const t = firstValue(frontmatter[p]);
     if (t) return t;
   }
   return null;

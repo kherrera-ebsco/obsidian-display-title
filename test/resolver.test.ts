@@ -11,12 +11,20 @@ describe("resolveTitle", () => {
     expect(resolveTitle({ title: "  ", aliases: ["Bar"] }, P)).toBe("Bar");
     expect(resolveTitle({ title: null, aliases: ["Bar"] }, P)).toBe("Bar");
   });
-  it("returns null for an empty array or an empty first item", () => {
+  it("returns null for an empty array or one with only empty items", () => {
     expect(resolveTitle({ aliases: [] }, ["aliases"])).toBeNull();
-    expect(resolveTitle({ aliases: ["", "x"] }, ["aliases"])).toBeNull();
+    expect(resolveTitle({ aliases: ["", "  ", null] }, ["aliases"])).toBeNull();
   });
-  it("uses the first item of an array", () => {
+  it("uses the first non-empty item of an array", () => {
     expect(resolveTitle({ aliases: ["A", "B"] }, P)).toBe("A");
+    expect(resolveTitle({ aliases: ["", "  ", "x", "y"] }, ["aliases"])).toBe("x");
+    expect(resolveTitle({ aliases: [null, 7] }, ["aliases"])).toBe("7");
+  });
+  it("falls through to the next property when an array has no usable item", () => {
+    expect(resolveTitle({ aliases: ["", " "], parent: "[[Name]]" }, P)).toBe("Name");
+  });
+  it("reduces links inside arrays to their display text", () => {
+    expect(resolveTitle({ aliases: ["", "[[ID|Shown]]"] }, ["aliases"])).toBe("Shown");
   });
   it("displays numbers as text", () => {
     expect(resolveTitle({ title: 2026 }, P)).toBe("2026");
