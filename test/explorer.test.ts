@@ -5,7 +5,11 @@ import { ExplorerAdapter } from "../src/adapters/explorer";
 function makeFileItemClass() {
   return class FakeFileItem {
     updates = 0;
+    view: { fileBeingRenamed: unknown } = { fileBeingRenamed: null };
     constructor(public file: { path: string; extension: string; basename: string }) {}
+    startRename() {
+      (this as unknown as { renameStartedWith: string }).renameStartedWith = this.getTitle();
+    }
     getTitle() {
       return this.file.basename;
     }
@@ -30,11 +34,12 @@ function setup() {
       },
     },
   };
+  let changeCb: (f: unknown) => void = () => {};
   const titles = {
     getTitle: (f: { path: string }) => (f.path === "1.md" ? "Alpha" : null),
-    onChange: () => () => {},
+    onChange: (cb: (f: unknown) => void) => ((changeCb = cb), () => {}),
   };
-  return { note, image, plugin, titles, layoutHandlers };
+  return { note, image, plugin, titles, layoutHandlers, view, emitChange: (f: unknown) => changeCb(f) };
 }
 
 describe("ExplorerAdapter", () => {
@@ -73,5 +78,48 @@ describe("ExplorerAdapter", () => {
     s.plugin.app.workspace.getLeavesOfType = empty;
     s.layoutHandlers.forEach((h) => h());
     expect(s.note.getTitle()).toBe("Alpha");
+  });
+  it("shows the filename, not the title, while that note is being renamed", () => {
+    const { note, plugin, titles } = setup();
+    new ExplorerAdapter(plugin as never, titles as never).enable();
+    note.view.fileBeingRenamed = note.file;
+    expect(note.getTitle()).toBe("1");
+  });
+  it("renders the filename before the rename input opens", () => {
+    const { note, plugin, titles } = setup();
+    new ExplorerAdapter(plugin as never, titles as never).enable();
+    note.view.fileBeingRenamed = note.file;
+    note.updates = 0;
+    note.startRename();
+    expect(note.updates).toBe(1);
+    expect((note as unknown as { renameStartedWith: string }).renameStartedWith).toBe("1");
+  });
+  it("refresh skips the row being renamed", () => {
+    const { note, plugin, titles } = setup();
+    const a = new ExplorerAdapter(plugin as never, titles as never);
+    a.enable();
+    note.view.fileBeingRenamed = note.file;
+    note.updates = 0;
+    a.refresh();
+    expect(note.updates).toBe(0);
+  });
+  it("re-renders only the changed note's row", () => {
+    const { note, plugin, titles, view, emitChange } = setup();
+    const other = new (Object.getPrototypeOf(note).constructor)({ path: "3.md", extension: "md", basename: "3" });
+    (view.fileItems as Record<string, unknown>)["3.md"] = other;
+    new ExplorerAdapter(plugin as never, titles as never).enable();
+    note.updates = 0;
+    other.updates = 0;
+    emitChange(note.file);
+    expect(note.updates).toBe(1);
+    expect(other.updates).toBe(0);
+  });
+  it("falls back to the filename when the title lookup throws", () => {
+    const { note, plugin, titles } = setup();
+    titles.getTitle = () => {
+      throw new Error("boom");
+    };
+    new ExplorerAdapter(plugin as never, titles as never).enable();
+    expect(note.getTitle()).toBe("1");
   });
 });

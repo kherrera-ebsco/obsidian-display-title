@@ -1,25 +1,21 @@
 import { around } from "monkey-around";
 import type { EventRef, Plugin, TFile, WorkspaceLeaf } from "obsidian";
 import type { TitleService } from "../titleService";
+import { safeTitle } from "./safeTitle";
 import type { LocationAdapter } from "./types";
 
-/** Display title for a view, or the view's original text when none resolves. */
-export function titleOrOriginal(
-  titles: Pick<TitleService, "getTitle">,
-  file: TFile | null | undefined,
-  original: () => string,
-): string {
-  return (file ? titles.getTitle(file) : null) ?? original();
+interface LeafLike {
+  view?: { getViewType(): string; file?: TFile | null };
 }
 
 /**
  * Tabs, tab lists and the window title.
  *
- * Verified against Obsidian 1.15.1 (app.js): the markdown view's `getDisplayText()` returns
- * `this.file.basename`; `leaf.updateHeader()` re-renders the tab title from it; and the
- * container's `updateTitle()` builds `document.title` from the most recent leaf's
- * `getDisplayText()`. So one patch on `getDisplayText` covers all three.
- * `getContainer()`/`updateTitle()` are undocumented; calls are guarded.
+ * Verified against Obsidian 1.15.1 (app.js): `leaf.getDisplayText()` is `view.getDisplayText()`;
+ * `leaf.updateHeader()` renders the tab from the LEAF method, and the window title is built from
+ * the most recent leaf's `getDisplayText()` (`workspace.updateTitle()`). The VIEW's own
+ * `getDisplayText()` also fills the editable header/inline title that commits as a file rename,
+ * so the patch is on the leaf prototype only, never the view. Undocumented APIs; calls are guarded.
  */
 export class TabsAdapter implements LocationAdapter {
   private uninstallers = new Map<object, () => void>();
@@ -29,8 +25,8 @@ export class TabsAdapter implements LocationAdapter {
   constructor(private plugin: Plugin, private titles: TitleService) {}
 
   enable(): void {
-    this.patchOpenViews();
-    this.layoutRef = this.plugin.app.workspace.on("layout-change", () => this.patchOpenViews());
+    this.patchLeafPrototype();
+    this.layoutRef = this.plugin.app.workspace.on("layout-change", () => this.patchLeafPrototype());
     this.offTitles = this.titles.onChange(() => this.refresh());
   }
 
@@ -45,33 +41,32 @@ export class TabsAdapter implements LocationAdapter {
   }
 
   refresh(): void {
-    const containers = new Set<{ updateTitle?: () => void }>();
-    this.plugin.app.workspace.iterateAllLeaves((leaf: WorkspaceLeaf) => {
-      if (leaf.view?.getViewType() !== "markdown") return;
-      (leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
-      const c = (leaf as unknown as { getContainer?: () => { updateTitle?: () => void } }).getContainer?.();
-      if (c) containers.add(c);
+    const workspace = this.plugin.app.workspace;
+    workspace.iterateAllLeaves((leaf: WorkspaceLeaf) => {
+      if (leaf.view?.getViewType() === "markdown") {
+        (leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
+      }
     });
-    containers.forEach((c) => c.updateTitle?.());
+    (workspace as unknown as { updateTitle?: () => void }).updateTitle?.();
   }
 
-  /** Patch the prototype of each open markdown view once (views opened later arrive via layout-change). */
-  private patchOpenViews(): void {
-    let added = false;
+  /** Patch the shared leaf prototype once; any leaf reaches it. */
+  private patchLeafPrototype(): void {
+    const protos: object[] = [];
     this.plugin.app.workspace.iterateAllLeaves((leaf: WorkspaceLeaf) => {
-      const view = leaf.view;
-      if (view?.getViewType() !== "markdown") return;
-      const proto = Object.getPrototypeOf(view);
-      if (this.uninstallers.has(proto)) return;
-      const titles = this.titles;
-      this.uninstallers.set(proto, around(proto, {
-        getDisplayText: (next: () => string) =>
-          function (this: { file?: TFile | null }) {
-            return titleOrOriginal(titles, this.file, () => next.call(this));
-          },
-      }));
-      added = true;
+      protos.push(Object.getPrototypeOf(leaf));
     });
-    if (added) this.refresh();
+    const proto = protos[0];
+    if (!proto || this.uninstallers.has(proto)) return;
+    const titles = this.titles;
+    this.uninstallers.set(proto, around(proto, {
+      getDisplayText: (next: () => string) =>
+        function (this: LeafLike) {
+          const view = this.view;
+          const title = view?.getViewType() === "markdown" ? safeTitle(titles, view.file) : null;
+          return title ?? next.call(this);
+        },
+    }));
+    this.refresh();
   }
 }

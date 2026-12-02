@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { DomRewriter } from "../src/adapters/domRewrite";
 
-const flush = () => new Promise((r) => setTimeout(r, 0));
+const flush = () => new Promise((r) => setTimeout(r, 120));
 const FILES: Record<string, { path: string }> = { "1": { path: "1.md" }, "2": { path: "2.md" } };
 const TITLES: Record<string, string> = { "1.md": "Alpha" };
 const titles = { getTitle: (f: { path: string }) => TITLES[f.path] ?? null };
@@ -88,5 +88,17 @@ describe("DomRewriter", () => {
     r.refresh();
     expect(el.textContent).toBe("Beta");
     TITLES["1.md"] = "Alpha";
+  });
+  it("coalesces mutations spread over time into few passes", async () => {
+    add("1");
+    const { r, lookups } = make();
+    r.start();
+    const before = lookups();
+    for (let i = 0; i < 5; i++) {
+      add("nope");
+      await new Promise((res) => setTimeout(res, 10));
+    }
+    await flush();
+    expect(lookups() - before).toBeLessThanOrEqual(2 * 6);
   });
 });

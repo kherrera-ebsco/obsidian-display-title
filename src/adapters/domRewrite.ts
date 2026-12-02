@@ -21,24 +21,36 @@ export interface DomRewriteOptions {
  */
 export class DomRewriter {
   private observer: MutationObserver | null = null;
+  private timer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private opts: DomRewriteOptions, private titles: Pick<TitleService, "getTitle">) {}
 
   start(): void {
     this.process();
     if (this.observer) return;
-    this.observer = new MutationObserver(() => this.process());
+    this.observer = new MutationObserver(() => this.schedule());
     this.observer.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
 
   stop(): void {
     this.observer?.disconnect();
     this.observer = null;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
     document.querySelectorAll<HTMLElement>(`[${ORIGINAL}]`).forEach((el) => this.restore(el));
   }
 
   refresh(): void {
     this.process();
+  }
+
+  /** Coalesce bursts (typing, indexing) into one pass instead of one per mutation batch. */
+  private schedule(): void {
+    if (this.timer) return;
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.process();
+    }, 50);
   }
 
   private restore(el: HTMLElement): void {

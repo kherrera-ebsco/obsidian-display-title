@@ -43,17 +43,29 @@ describe("TitleService", () => {
     expect(s.getTitle(md("missing.md"))).toBeNull();
     expect(s.getTitle(md("b.md"))).toBeNull();
   });
-  it("notifies on changed and resolved until unsubscribed", () => {
+  it("notifies on changed until unsubscribed", () => {
     const { app, emit } = stubApp({});
     const s = new TitleService(app, () => ["title"]);
     const cb = vi.fn();
     const off = s.onChange(cb);
     const f = md("a.md");
     emit("changed", f);
-    emit("resolved");
-    expect(cb.mock.calls).toEqual([[f], [null]]);
+    expect(cb.mock.calls).toEqual([[f]]);
     off();
     emit("changed", f);
-    expect(cb).toHaveBeenCalledTimes(2);
+    expect(cb).toHaveBeenCalledTimes(1);
+  });
+  it("coalesces a burst of resolved events into one notification", () => {
+    vi.useFakeTimers();
+    const { app, emit } = stubApp({});
+    const cb = vi.fn();
+    new TitleService(app, () => ["title"]).onChange(cb);
+    emit("resolved");
+    emit("resolved");
+    emit("resolved");
+    expect(cb).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(250);
+    expect(cb.mock.calls).toEqual([[null]]);
+    vi.useRealTimers();
   });
 });

@@ -1,17 +1,21 @@
 import { around } from "monkey-around";
 import type { EventRef, Plugin, TFile } from "obsidian";
 import type { TitleService } from "../titleService";
-import { titleOrOriginal } from "./tabs";
+import { safeTitle } from "./safeTitle";
 import type { LocationAdapter } from "./types";
 
 interface FileItem {
   file: TFile;
+  view?: { fileBeingRenamed?: unknown };
   getTitle(): string;
   updateTitle(): void;
+  startRename(): void;
 }
 interface ExplorerView {
   fileItems?: Record<string, FileItem>;
 }
+
+const isBeingRenamed = (item: FileItem) => item.view?.fileBeingRenamed === item.file;
 
 /**
  * File explorer rows.
@@ -20,6 +24,8 @@ interface ExplorerView {
  * (path -> item); a file item's `getTitle()` returns `file.basename` and `updateTitle()`
  * writes it into the row. All file items share one prototype, so patching `getTitle` once
  * covers rows created later; `updateTitle()` re-renders. These are undocumented APIs.
+ * Inline rename (`startRename`) turns the row text into an editable field whose text is committed
+ * as the new filename, so a row being renamed always shows (and starts from) the real filename.
  */
 export class ExplorerAdapter implements LocationAdapter {
   private uninstallers = new Map<object, () => void>();
@@ -31,7 +37,7 @@ export class ExplorerAdapter implements LocationAdapter {
   enable(): void {
     this.patch();
     this.layoutRef = this.plugin.app.workspace.on("layout-change", () => this.patch());
-    this.offTitles = this.titles.onChange(() => this.refresh());
+    this.offTitles = this.titles.onChange((file) => (file ? this.refreshFile(file) : this.refresh()));
   }
 
   disable(): void {
@@ -45,7 +51,14 @@ export class ExplorerAdapter implements LocationAdapter {
   }
 
   refresh(): void {
-    for (const item of this.markdownItems()) item.updateTitle();
+    for (const item of this.markdownItems()) if (!isBeingRenamed(item)) item.updateTitle();
+  }
+
+  private refreshFile(file: TFile): void {
+    for (const leaf of this.plugin.app.workspace.getLeavesOfType("file-explorer")) {
+      const item = (leaf.view as unknown as ExplorerView).fileItems?.[file.path];
+      if (item && !isBeingRenamed(item)) item.updateTitle();
+    }
   }
 
   private markdownItems(): FileItem[] {
@@ -67,7 +80,13 @@ export class ExplorerAdapter implements LocationAdapter {
       this.uninstallers.set(proto, around(proto, {
         getTitle: (next: () => string) =>
           function (this: FileItem) {
-            return titleOrOriginal(titles, this.file, () => next.call(this));
+            const title = isBeingRenamed(this) ? null : safeTitle(titles, this.file);
+            return title ?? next.call(this);
+          },
+        startRename: (next: () => void) =>
+          function (this: FileItem) {
+            this.updateTitle(); // show the real filename before the field becomes editable
+            return next.call(this);
           },
       }));
       added = true;
