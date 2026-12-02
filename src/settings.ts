@@ -1,17 +1,6 @@
 import { App, PluginSettingTab, Setting } from "obsidian";
 import type DisplayTitlePlugin from "./main";
-
-export type LocationKey = "tabs" | "explorer" | "backlinks" | "canvas" | "graph";
-
-export interface DisplayTitleSettings {
-  properties: string[];
-  locations: Record<LocationKey, boolean>;
-}
-
-export const DEFAULT_SETTINGS: DisplayTitleSettings = {
-  properties: ["title"],
-  locations: { tabs: true, explorer: true, backlinks: true, canvas: true, graph: true },
-};
+import type { LocationKey } from "./settingsData";
 
 const LOCATION_LABELS: Record<LocationKey, string> = {
   tabs: "Tabs and window title",

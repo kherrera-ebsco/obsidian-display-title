@@ -19,7 +19,8 @@ function scalar(value: unknown): string | null {
 function firstValue(value: unknown): string | null {
   if (!Array.isArray(value)) return scalar(value);
   for (const item of value) {
-    const t = scalar(item);
+    // An unquoted YAML `[[Target|Name]]` is parsed as the nested array [["Target|Name"]].
+    const t = Array.isArray(item) && item.length === 1 && typeof item[0] === "string" ? scalar(`[[${item[0]}]]`) : scalar(item);
     if (t) return t;
   }
   return null;

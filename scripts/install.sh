@@ -28,13 +28,23 @@ if [ ! -e "$REPO/dist/data.json" ]; then
 JSON
 fi
 
+# Obsidian keeps the enabled-plugin list in memory and can overwrite this file, so only edit it
+# while Obsidian is closed (set DISPLAY_TITLE_INSTALL_WHILE_RUNNING=1 to override).
 python3 - "$VAULT/.obsidian/community-plugins.json" "$ID" <<'PY'
-import json, os, sys
+import json, os, subprocess, sys, tempfile
 path, plugin_id = sys.argv[1:3]
 ids = json.load(open(path)) if os.path.exists(path) else []
-if plugin_id not in ids:
-    ids.append(plugin_id)
-    json.dump(ids, open(path, "w"), indent=2)
-    print(f"Enabled {plugin_id} in {path}")
+if plugin_id in ids:
+    sys.exit(0)
+running = subprocess.run(["pgrep", "-x", "Obsidian"], capture_output=True).returncode == 0
+if running and os.environ.get("DISPLAY_TITLE_INSTALL_WHILE_RUNNING") != "1":
+    sys.exit(f"Obsidian is running and may overwrite {path}. Quit Obsidian and re-run this script.")
+ids.append(plugin_id)
+fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".community-plugins.", suffix=".tmp")
+with os.fdopen(fd, "w") as f:
+    json.dump(ids, f, indent=2)
+    f.write("\n")
+os.replace(tmp, path)
+print(f"Enabled {plugin_id} in {path}")
 PY
 echo "Installed. Restart Obsidian (or reload plugins) to load it."

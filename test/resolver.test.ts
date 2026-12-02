@@ -44,4 +44,9 @@ describe("resolveTitle", () => {
     expect(resolveTitle({ other: "x" }, P)).toBeNull();
     expect(resolveTitle({ title: "x" }, [])).toBeNull();
   });
+  it("reads an unquoted YAML link (parsed as a nested array) as a link", () => {
+    expect(resolveTitle({ parent: [["20261001072754626|Test Entity"]] }, P)).toBe("Test Entity");
+    expect(resolveTitle({ parent: [["Name"]] }, P)).toBe("Name");
+    expect(resolveTitle({ aliases: [[], [""], "x"] }, ["aliases"])).toBe("x");
+  });
 });
