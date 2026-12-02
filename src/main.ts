@@ -1,4 +1,5 @@
 import { Plugin } from "obsidian";
+import { TabsAdapter } from "./adapters/tabs";
 import type { LocationAdapter } from "./adapters/types";
 import { DEFAULT_SETTINGS, DisplayTitleSettingTab, type DisplayTitleSettings, type LocationKey } from "./settings";
 import { TitleService } from "./titleService";
@@ -13,7 +14,8 @@ export default class DisplayTitlePlugin extends Plugin {
     await this.loadSettings();
     this.titles = new TitleService(this.app, () => this.settings.properties);
     this.addSettingTab(new DisplayTitleSettingTab(this.app, this));
-    // Adapters are registered here by later tasks: this.adapters.tabs = new TabsAdapter(...)
+    this.adapters.tabs = new TabsAdapter(this, this.titles);
+    // Later tasks register: explorer, backlinks, canvas.
     this.app.workspace.onLayoutReady(() => this.reconfigure());
   }
 
