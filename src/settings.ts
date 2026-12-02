@@ -1,4 +1,4 @@
-import { App, PluginSettingTab, Setting } from "obsidian";
+import { App, PluginSettingTab, Setting, setIcon } from "obsidian";
 import type DisplayTitlePlugin from "./main";
 import { reorder, type LocationKey } from "./settingsData";
 
@@ -38,6 +38,8 @@ export class DisplayTitleSettingTab extends PluginSettingTab {
         .addExtraButton((b) => b.setIcon("trash").setTooltip("Remove").onClick(() => this.change(() => s.properties.splice(i, 1))));
       const row = setting.settingEl;
       rows.push(row);
+      setIcon(row.createSpan({ cls: "display-title-grip", attr: { "aria-hidden": "true" } }), "grip-vertical");
+      row.prepend(row.querySelector(".display-title-grip")!);
       row.draggable = true;
       row.addEventListener("dragstart", (e) => {
         dragFrom = i;

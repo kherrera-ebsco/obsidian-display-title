@@ -2,6 +2,19 @@
 .display-title-property {
   cursor: grab;
 }
+/* Grab handle on the left: dim until the row is hovered or dragged. */
+.display-title-property .display-title-grip {
+  display: flex;
+  align-items: center;
+  margin-right: var(--size-4-2);
+  color: var(--text-muted);
+  opacity: 0.35;
+  transition: opacity 0.1s ease-in-out;
+}
+.display-title-property:hover .display-title-grip,
+.display-title-property.display-title-dragging .display-title-grip {
+  opacity: 1;
+}
 .display-title-property.display-title-dragging {
   opacity: 0.4;
 }
