@@ -4,13 +4,18 @@ import { DomRewriter } from "./domRewrite";
 import type { LocationAdapter } from "./types";
 
 /**
- * Backlinks / unlinked mentions rows (the sidebar pane and the in-document panel).
+ * Backlinks, outgoing links and unlinked mention rows (the sidebar panes and the in-document panel).
  * Verified against Obsidian 1.15.1 (app.js): each result row's `.search-result-file-title >
  * .tree-item-inner` holds the file's basename and the row's DOM carries no path, so the file
- * is resolved from that text like a link (`getFirstLinkpathDest`). Scoped away from global search.
+ * is resolved from that text like a link (`getFirstLinkpathDest`). Outgoing link rows are
+ * `.outgoing-link-item > .tree-item-inner > .tree-item-inner-text` (the target name; the folder is a
+ * separate `-subtext` element, left alone); links to headings/blocks show that text instead and
+ * do not resolve to a note, so they stay as they are. Scoped away from global search.
  */
-const SELECTOR = [
+export const SELECTOR = [
   '[data-type="backlink"] .search-result-file-title > .tree-item-inner',
+  '[data-type="outgoing-link"] .search-result-file-title > .tree-item-inner',
+  '[data-type="outgoing-link"] .outgoing-link-item .tree-item-inner-text',
   ".embedded-backlinks .search-result-file-title > .tree-item-inner",
 ].join(", ");
 
