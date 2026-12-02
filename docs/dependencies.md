@@ -1,0 +1,13 @@
+# Dependencies
+
+Installed 2026-12-02 with `npm install --before=2026-11-18T21:26:55Z`. All versions pinned exactly. `npm audit`: 0 vulnerabilities. All 156 locked packages (direct and transitive) were published before the cutoff (newest: tinybench 6.2.4, 2026-11-18T21:07Z).
+
+| Package | Version | Published |
+|---|---|---|
+| @types/node | 26.6.6 | 2026-10-28T18:36:36.455Z |
+| esbuild | 0.28.2 | 2026-08-08T20:00:55.454Z |
+| jsdom | 31.0.1 | 2026-11-13T06:36:48.104Z |
+| monkey-around | 3.0.0 | 2024-02-05T03:46:31.654Z |
+| obsidian | 1.14.4 | 2026-10-08T22:27:35.586Z |
+| typescript | 7.0.2 | 2026-07-08T15:55:18.431Z |
+| vitest | 5.1.1 | 2026-11-18T07:35:25.218Z |
