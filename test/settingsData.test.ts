@@ -59,3 +59,31 @@ describe("reorder", () => {
     expect(reorder(L, 0, 99)).toEqual(L);
   });
 });
+
+import { renameProperty } from "../src/settingsData";
+
+describe("renameProperty", () => {
+  const L = ["title", "aliases", "parent"];
+  it("renames in place, keeping position, and trims", () => {
+    expect(renameProperty(L, 1, "  names  ")).toEqual(["title", "names", "parent"]);
+  });
+  it("returns null for a blank name", () => {
+    expect(renameProperty(L, 0, "   ")).toBeNull();
+  });
+  it("returns null when the name is unchanged", () => {
+    expect(renameProperty(L, 0, "title")).toBeNull();
+    expect(renameProperty(L, 0, " title ")).toBeNull();
+  });
+  it("returns null when another property already has the name", () => {
+    expect(renameProperty(L, 0, "aliases")).toBeNull();
+  });
+  it("returns null for an out-of-range index", () => {
+    expect(renameProperty(L, 3, "x")).toBeNull();
+    expect(renameProperty(L, -1, "x")).toBeNull();
+  });
+  it("does not mutate its input", () => {
+    const copy = [...L];
+    renameProperty(L, 0, "x");
+    expect(L).toEqual(copy);
+  });
+});

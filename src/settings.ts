@@ -1,6 +1,6 @@
 import { App, PluginSettingTab, Setting, setIcon } from "obsidian";
 import type DisplayTitlePlugin from "./main";
-import { reorder, type LocationKey } from "./settingsData";
+import { renameProperty, reorder, type LocationKey } from "./settingsData";
 
 const LOCATION_LABELS: Record<LocationKey, string> = {
   tabs: "Tabs and window title",
@@ -40,7 +40,14 @@ export class DisplayTitleSettingTab extends PluginSettingTab {
       rows.push(row);
       setIcon(row.createSpan({ cls: "display-title-grip", attr: { "aria-hidden": "true" } }), "grip-vertical");
       row.prepend(row.querySelector(".display-title-grip")!);
-      row.draggable = true;
+      // Only the grip starts a drag, so the name stays free for click-to-edit.
+      const grip = row.querySelector<HTMLElement>(".display-title-grip")!;
+      grip.addEventListener("mousedown", () => {
+        row.draggable = true;
+        // A mouseup means no drag started (a started drag ends with dragend instead).
+        document.addEventListener("mouseup", () => (row.draggable = false), { once: true });
+      });
+      this.makeNameEditable(setting.nameEl, i, prop);
       row.addEventListener("dragstart", (e) => {
         dragFrom = i;
         e.dataTransfer?.setData("text/plain", prop);
@@ -48,6 +55,7 @@ export class DisplayTitleSettingTab extends PluginSettingTab {
         row.addClass("display-title-dragging");
       });
       row.addEventListener("dragend", () => {
+        row.draggable = false;
         dragFrom = null;
         row.removeClass("display-title-dragging");
         clearIndicators();
@@ -88,6 +96,32 @@ export class DisplayTitleSettingTab extends PluginSettingTab {
           void this.plugin.saveSettings();
         }),
       );
+    });
+  }
+
+  /** Click the name to edit it in place: Enter or leaving the field saves, Escape cancels. */
+  private makeNameEditable(nameEl: HTMLElement, index: number, current: string): void {
+    nameEl.addClass("display-title-name");
+    nameEl.setAttr("aria-label", "Click to rename");
+    nameEl.addEventListener("click", () => {
+      if (nameEl.querySelector("input")) return;
+      nameEl.empty();
+      const input = nameEl.createEl("input", { type: "text", cls: "display-title-name-input", value: current });
+      let done = false;
+      const finish = (save: boolean) => {
+        if (done) return;
+        done = true;
+        const next = save ? renameProperty(this.plugin.settings.properties, index, input.value) : null;
+        if (next) this.change(() => (this.plugin.settings.properties = next));
+        else this.display();
+      };
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") finish(true);
+        else if (e.key === "Escape") finish(false);
+      });
+      input.addEventListener("blur", () => finish(true));
+      input.focus();
+      input.select();
     });
   }
 

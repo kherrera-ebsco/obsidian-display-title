@@ -1,6 +1,9 @@
 /* Settings tab: property list. */
-.display-title-property {
-  cursor: grab;
+.display-title-property .display-title-name {
+  cursor: text;
+}
+.display-title-property .display-title-name-input {
+  width: 100%;
 }
 /* Grab handle on the left: dim until the row is hovered or dragged. */
 .display-title-property .display-title-grip {
@@ -8,6 +11,7 @@
   align-items: center;
   margin-right: var(--size-4-2);
   color: var(--text-muted);
+  cursor: grab;
   opacity: 0.35;
   transition: opacity 0.1s ease-in-out;
 }

@@ -46,3 +46,13 @@ export function reorder<T>(list: readonly T[], from: number, slot: number): T[] 
   out.splice(slot > from ? slot - 1 : slot, 0, item);
   return out;
 }
+
+/** Rename `list[index]`; returns the new list, or null when the edit should be ignored (blank, unchanged, duplicate, bad index). */
+export function renameProperty(list: readonly string[], index: number, name: string): string[] | null {
+  const next = name.trim();
+  if (!Number.isInteger(index) || index < 0 || index >= list.length) return null;
+  if (!next || next === list[index] || list.includes(next)) return null;
+  const out = [...list];
+  out[index] = next;
+  return out;
+}
