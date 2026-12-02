@@ -5,7 +5,7 @@ import { safeTitle } from "./safeTitle";
 import type { LocationAdapter } from "./types";
 
 interface LeafLike {
-  view?: { getViewType(): string; file?: TFile | null };
+  view?: { getViewType(): string; file?: TFile | null; getState?(): { file?: unknown } | undefined };
 }
 
 /**
@@ -16,6 +16,9 @@ interface LeafLike {
  * the most recent leaf's `getDisplayText()` (`workspace.updateTitle()`). The VIEW's own
  * `getDisplayText()` also fills the editable header/inline title that commits as a file rename,
  * so the patch is on the leaf prototype only, never the view. Undocumented APIs; calls are guarded.
+ *
+ * Background tabs are not loaded until focused: their view is a placeholder (`DeferredView`) that
+ * reports the real view type but has no `file`; the note's path is in `getState().file`.
  */
 export class TabsAdapter implements LocationAdapter {
   private uninstallers = new Map<object, () => void>();
@@ -59,11 +62,17 @@ export class TabsAdapter implements LocationAdapter {
     const proto = protos[0];
     if (!proto || this.uninstallers.has(proto)) return;
     const titles = this.titles;
+    const vault = this.plugin.app.vault;
     this.uninstallers.set(proto, around(proto, {
       getDisplayText: (next: () => string) =>
         function (this: LeafLike) {
           const view = this.view;
-          const title = view?.getViewType() === "markdown" ? safeTitle(titles, view.file) : null;
+          let file = view?.file ?? null;
+          if (!file && view?.getViewType() === "markdown") {
+            const path = view.getState?.()?.file;
+            if (typeof path === "string") file = vault.getFileByPath(path);
+          }
+          const title = view?.getViewType() === "markdown" ? safeTitle(titles, file) : null;
           return title ?? next.call(this);
         },
     }));
