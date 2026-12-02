@@ -1,4 +1,6 @@
 import { Plugin } from "obsidian";
+import { BacklinksAdapter } from "./adapters/backlinks";
+import { CanvasAdapter } from "./adapters/canvas";
 import { ExplorerAdapter } from "./adapters/explorer";
 import { TabsAdapter } from "./adapters/tabs";
 import type { LocationAdapter } from "./adapters/types";
@@ -17,7 +19,8 @@ export default class DisplayTitlePlugin extends Plugin {
     this.addSettingTab(new DisplayTitleSettingTab(this.app, this));
     this.adapters.tabs = new TabsAdapter(this, this.titles);
     this.adapters.explorer = new ExplorerAdapter(this, this.titles);
-    // Later tasks register: backlinks, canvas.
+    this.adapters.backlinks = new BacklinksAdapter(this, this.titles);
+    this.adapters.canvas = new CanvasAdapter(this, this.titles);
     this.app.workspace.onLayoutReady(() => this.reconfigure());
   }
 
