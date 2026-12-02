@@ -1,6 +1,6 @@
 import { App, PluginSettingTab, Setting } from "obsidian";
 import type DisplayTitlePlugin from "./main";
-import type { LocationKey } from "./settingsData";
+import { reorder, type LocationKey } from "./settingsData";
 
 const LOCATION_LABELS: Record<LocationKey, string> = {
   tabs: "Tabs and window title",
@@ -22,22 +22,56 @@ export class DisplayTitleSettingTab extends PluginSettingTab {
 
     new Setting(containerEl).setName("Properties").setHeading();
     containerEl.createEl("p", {
-      text: "Tried in order; the first property with a value is shown. Arrays use their first item; links show their display text.",
+      text: "Tried in order; the first property with a value is shown. Arrays use their first non-empty item; links show their display text.",
       cls: "setting-item-description",
     });
 
+    let dragFrom: number | null = null;
+    let dropSlot = 0;
+    const rows: HTMLElement[] = [];
+    const clearIndicators = () => rows.forEach((r) => r.removeClasses(["display-title-drop-before", "display-title-drop-after"]));
+
     s.properties.forEach((prop, i) => {
-      new Setting(containerEl)
-        .setName(`${i + 1}. ${prop}`)
-        .addExtraButton((b) => b.setIcon("arrow-up").setTooltip("Move up").setDisabled(i === 0).onClick(() => this.move(i, -1)))
-        .addExtraButton((b) => b.setIcon("arrow-down").setTooltip("Move down").setDisabled(i === s.properties.length - 1).onClick(() => this.move(i, 1)))
+      const setting = new Setting(containerEl)
+        .setName(prop)
+        .setClass("display-title-property")
         .addExtraButton((b) => b.setIcon("trash").setTooltip("Remove").onClick(() => this.change(() => s.properties.splice(i, 1))));
+      const row = setting.settingEl;
+      rows.push(row);
+      row.draggable = true;
+      row.addEventListener("dragstart", (e) => {
+        dragFrom = i;
+        e.dataTransfer?.setData("text/plain", prop);
+        if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+        row.addClass("display-title-dragging");
+      });
+      row.addEventListener("dragend", () => {
+        dragFrom = null;
+        row.removeClass("display-title-dragging");
+        clearIndicators();
+      });
+      row.addEventListener("dragover", (e) => {
+        if (dragFrom === null) return;
+        e.preventDefault();
+        const box = row.getBoundingClientRect();
+        const before = e.clientY < box.top + box.height / 2;
+        dropSlot = before ? i : i + 1;
+        clearIndicators();
+        row.addClass(before ? "display-title-drop-before" : "display-title-drop-after");
+      });
+      row.addEventListener("drop", (e) => {
+        if (dragFrom === null) return;
+        e.preventDefault();
+        const next = reorder(s.properties, dragFrom, dropSlot);
+        dragFrom = null;
+        this.change(() => (s.properties = next));
+      });
     });
 
     let draft = "";
     new Setting(containerEl)
-      .setName("Add property")
-      .addText((t) => t.setPlaceholder("aliases").onChange((v) => (draft = v.trim())))
+      .setClass("display-title-add-property")
+      .addText((t) => t.setPlaceholder("Add a property, e.g. aliases").onChange((v) => (draft = v.trim())))
       .addButton((b) =>
         b.setButtonText("Add").onClick(() => {
           if (draft && !s.properties.includes(draft)) this.change(() => s.properties.push(draft));
@@ -53,11 +87,6 @@ export class DisplayTitleSettingTab extends PluginSettingTab {
         }),
       );
     });
-  }
-
-  private move(i: number, delta: number): void {
-    const p = this.plugin.settings.properties;
-    this.change(() => p.splice(i + delta, 0, p.splice(i, 1)[0]));
   }
 
   private change(mutate: () => unknown): void {

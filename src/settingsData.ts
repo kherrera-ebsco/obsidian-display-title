@@ -33,3 +33,16 @@ export function normalizeSettings(saved: unknown): DisplayTitleSettings {
   }
   return { properties, locations };
 }
+
+/**
+ * Move `list[from]` so it sits at insertion slot `slot` (0..length, counted before removal, i.e. the
+ * gap between items that was dropped on). Returns a new list; invalid indexes return an unchanged copy.
+ */
+export function reorder<T>(list: readonly T[], from: number, slot: number): T[] {
+  const out = [...list];
+  if (!Number.isInteger(from) || !Number.isInteger(slot)) return out;
+  if (from < 0 || from >= out.length || slot < 0 || slot > out.length) return out;
+  const [item] = out.splice(from, 1);
+  out.splice(slot > from ? slot - 1 : slot, 0, item);
+  return out;
+}

@@ -1,0 +1,24 @@
+/* Settings tab: property list. */
+.display-title-property {
+  cursor: grab;
+}
+.display-title-property.display-title-dragging {
+  opacity: 0.4;
+}
+.display-title-property.display-title-drop-before {
+  box-shadow: 0 -2px 0 0 var(--interactive-accent);
+}
+.display-title-property.display-title-drop-after {
+  box-shadow: 0 2px 0 0 var(--interactive-accent);
+}
+
+/* The add-property row has no label; the input uses the freed space. */
+.display-title-add-property .setting-item-info {
+  display: none;
+}
+.display-title-add-property .setting-item-control {
+  flex: 1;
+}
+.display-title-add-property .setting-item-control input[type="text"] {
+  flex: 1;
+}

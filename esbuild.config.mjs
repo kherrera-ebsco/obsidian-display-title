@@ -15,3 +15,4 @@ await esbuild.build({
   logLevel: "info",
 });
 copyFileSync("manifest.json", "dist/manifest.json");
+copyFileSync("styles.css", "dist/styles.css");

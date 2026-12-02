@@ -33,3 +33,29 @@ describe("normalizeSettings", () => {
     expect(normalizeSettings({ locations: "off" }).locations).toEqual(DEFAULT_SETTINGS.locations);
   });
 });
+
+import { reorder } from "../src/settingsData";
+
+describe("reorder", () => {
+  const L = ["a", "b", "c", "d"];
+  it("moves an item down to an insertion slot (slot counts positions before removal)", () => {
+    expect(reorder(L, 0, 3)).toEqual(["b", "c", "a", "d"]);
+    expect(reorder(L, 0, 4)).toEqual(["b", "c", "d", "a"]);
+  });
+  it("moves an item up", () => {
+    expect(reorder(L, 3, 0)).toEqual(["d", "a", "b", "c"]);
+    expect(reorder(L, 2, 1)).toEqual(["a", "c", "b", "d"]);
+  });
+  it("is a no-op when dropped where it already is", () => {
+    expect(reorder(L, 1, 1)).toEqual(L);
+    expect(reorder(L, 1, 2)).toEqual(L);
+  });
+  it("does not mutate its input and ignores out-of-range indexes", () => {
+    const copy = [...L];
+    reorder(L, 0, 3);
+    expect(L).toEqual(copy);
+    expect(reorder(L, 9, 0)).toEqual(L);
+    expect(reorder(L, 0, -1)).toEqual(L);
+    expect(reorder(L, 0, 99)).toEqual(L);
+  });
+});
