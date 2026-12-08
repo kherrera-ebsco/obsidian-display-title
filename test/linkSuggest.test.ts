@@ -230,6 +230,38 @@ describe("LinkSuggestAdapter", () => {
     });
   });
 
+  describe("duplicate rows", () => {
+    // Properties "title, aliases": a note with no title shows its first alias, which Obsidian also lists as a row.
+    it("drops an alias row that repeats the note's display title, keeping other aliases", async () => {
+      const s = setup({ titles: { "Notes/zzz.md": "Zed" } });
+      s.adapter.enable();
+      const res = await query(s, "zed");
+      expect(res.map((i) => [i.type, i.file === s.files.a])).toEqual([["file", true]]);
+    });
+
+    it("does the same for the unfiltered (empty query) list", async () => {
+      const s = setup({ titles: { "Notes/zzz.md": "zed" } });
+      s.adapter.enable();
+      const res = await query(s, "");
+      expect(res.filter((i) => i.file === s.files.a).map((i) => i.type)).toEqual(["file"]);
+    });
+
+    it("keeps an alias row that differs from the title", async () => {
+      const s = setup();
+      s.adapter.enable();
+      const res = await query(s, "zzz"); // the fake matches alias rows by path
+      expect(res.map((i) => [i.type, i.alias])).toEqual([["alias", "Zed"]]);
+    });
+
+    it("never lists the same note twice as a file row", async () => {
+      const s = setup();
+      s.adapter.enable();
+      const res = await query(s, "a");
+      const fileRows = res.filter((i) => i.type === "file").map((i) => i.file);
+      expect(new Set(fileRows).size).toBe(fileRows.length);
+    });
+  });
+
   it("passes the empty query through to Obsidian", async () => {
     const s = setup();
     s.adapter.enable();

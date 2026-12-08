@@ -199,7 +199,7 @@ export class LinkSuggestAdapter implements LocationAdapter {
     runnable: { isCancelled(): boolean },
     query: string,
   ): LinkItem[] {
-    if (!query || !Array.isArray(base) || runnable?.isCancelled?.()) return base;
+    if (!Array.isArray(base) || runnable?.isCancelled?.()) return base;
     const entries = manager.fileSuggestions;
     if (!entries) return base;
 
@@ -211,24 +211,36 @@ export class LinkSuggestAdapter implements LocationAdapter {
     }
     if (titled.size === 0) return base;
 
-    const search = this.deps.fuzzySearch(query);
-    const cache = manager.app.metadataCache as unknown as { isUserIgnored?: (path: string) => boolean };
-    const out = base.filter((i) => !(i.type === "file" && i.file && titled.has(i.file)));
-    for (const [file, { title, path }] of titled) {
-      const hit = search(title);
-      if (!hit) continue;
-      const downranked = cache.isUserIgnored?.(file.path) ?? false;
-      out.push({
-        type: "file",
-        file,
-        path,
-        score: hit.score + (downranked ? -10 : 0),
-        matches: hit.matches as Matches,
-        downranked,
-        titleMatched: true,
-      });
+    let out = base;
+    if (query) {
+      const search = this.deps.fuzzySearch(query);
+      const cache = manager.app.metadataCache as unknown as { isUserIgnored?: (path: string) => boolean };
+      out = base.filter((i) => !(i.type === "file" && i.file && titled.has(i.file)));
+      for (const [file, { title, path }] of titled) {
+        const hit = search(title);
+        if (!hit) continue;
+        const downranked = cache.isUserIgnored?.(file.path) ?? false;
+        out.push({
+          type: "file",
+          file,
+          path,
+          score: hit.score + (downranked ? -10 : 0),
+          matches: hit.matches as Matches,
+          downranked,
+          titleMatched: true,
+        });
+      }
     }
-    return out;
+
+    // A note's title is often its first alias (e.g. properties "title, aliases"). Obsidian lists every
+    // alias as its own row, so that alias would repeat the note's own row with identical text.
+    const shown = new Set<TFile>();
+    for (const i of out) if (i.type === "file" && i.file) shown.add(i.file);
+    return out.filter((i) => {
+      if (i.type !== "alias" || !i.file || !shown.has(i.file)) return true;
+      const title = titled.get(i.file)?.title;
+      return !title || i.alias?.trim().toLowerCase() !== title.trim().toLowerCase();
+    });
   }
 
   /**
