@@ -1,9 +1,10 @@
-import { Plugin } from "obsidian";
+import { AbstractInputSuggest, Plugin, prepareFuzzySearch, renderResults } from "obsidian";
 import { AdapterController } from "./adapterController";
 import { BacklinksAdapter } from "./adapters/backlinks";
 import { CanvasAdapter } from "./adapters/canvas";
 import { ExplorerAdapter } from "./adapters/explorer";
 import { GraphAdapter } from "./adapters/graph";
+import { LinkSuggestAdapter } from "./adapters/linkSuggest";
 import { TabsAdapter } from "./adapters/tabs";
 import { DisplayTitleSettingTab } from "./settings";
 import { normalizeSettings, type DisplayTitleSettings } from "./settingsData";
@@ -23,6 +24,11 @@ export default class DisplayTitlePlugin extends Plugin {
       backlinks: new BacklinksAdapter(this, this.titles),
       canvas: new CanvasAdapter(this, this.titles),
       graph: new GraphAdapter(this, this.titles),
+      links: new LinkSuggestAdapter(this, this.titles, {
+        fuzzySearch: prepareFuzzySearch,
+        renderMatches: renderResults,
+        inputSuggestProto: AbstractInputSuggest.prototype,
+      }),
     });
     this.addSettingTab(new DisplayTitleSettingTab(this.app, this));
     this.app.workspace.onLayoutReady(() => this.reconfigure());

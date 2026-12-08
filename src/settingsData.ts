@@ -1,4 +1,4 @@
-export type LocationKey = "tabs" | "explorer" | "backlinks" | "canvas" | "graph";
+export type LocationKey = "tabs" | "explorer" | "backlinks" | "canvas" | "graph" | "links";
 
 export interface DisplayTitleSettings {
   properties: string[];
@@ -7,7 +7,7 @@ export interface DisplayTitleSettings {
 
 export const DEFAULT_SETTINGS: DisplayTitleSettings = {
   properties: ["title"],
-  locations: { tabs: true, explorer: true, backlinks: true, canvas: true, graph: true },
+  locations: { tabs: true, explorer: true, backlinks: true, canvas: true, graph: true, links: true },
 };
 
 /** Build valid settings from whatever `data.json` held; never throws and never shares state with the defaults. */

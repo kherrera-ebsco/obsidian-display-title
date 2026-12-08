@@ -8,6 +8,7 @@ const LOCATION_LABELS: Record<LocationKey, string> = {
   backlinks: "Backlinks",
   canvas: "Canvas cards",
   graph: "Graph view",
+  links: "Link suggestions (typing [[)",
 };
 
 export class DisplayTitleSettingTab extends PluginSettingTab {
