@@ -19,7 +19,12 @@ Releases are automated with [release-please](https://github.com/googleapis/relea
 
 ## Trying a branch (dev pre-release)
 
-Add the `preview` label to a PR from a branch in this repository. A GitHub pre-release such as `0.2.0-dev.my-branch.3` is built and published (it never becomes "latest"). In BRAT, choose that version to install it. Closing or merging the PR deletes its dev releases.
+One-time setup: create the `preview` label in the repository (Issues → Labels).
+
+Add the `preview` label to a PR from a branch in this repository. A GitHub pre-release such as `0.1.1-dev.my-branch-1a2b3c.3` is built and published (it never becomes "latest"; the name is the next patch of the last stable release, the branch name and a short hash of it, and the run number). Each new push to the PR replaces the branch's earlier dev release. In BRAT, choose that version to install it.
+
+- Closing or merging the PR deletes its dev releases and tags. Removing the label does not, and reopening a PR does not rebuild until the next push or relabel.
+- You can also run the **Dev pre-release** workflow manually on a branch. Releases from manual runs are never cleaned up automatically; delete them with `gh release delete <tag> --cleanup-tag`.
 
 ## Local checks
 

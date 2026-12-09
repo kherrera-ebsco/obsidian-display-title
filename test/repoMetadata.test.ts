@@ -5,10 +5,10 @@ const read = (p: string) => readFileSync(p, "utf8");
 const json = (p: string) => JSON.parse(read(p));
 
 describe("repository metadata", () => {
-  it("declares the MIT license in package.json and is not private", () => {
+  it("declares the MIT license in package.json and is private so it is never published to npm by accident", () => {
     const pkg = json("package.json");
     expect(pkg.license).toBe("MIT");
-    expect(pkg.private).toBeUndefined();
+    expect(pkg.private).toBe(true);
   });
 
   it("names the author in the manifest", () => {

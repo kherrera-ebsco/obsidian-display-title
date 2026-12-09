@@ -1,14 +1,19 @@
+import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 
-/** Lowercase, dash-separated, at most 30 characters; "branch" when nothing usable remains. */
+/**
+ * Readable part (lowercase, dash-separated, at most 30 characters, "branch" when nothing usable remains)
+ * plus a 6-character hash of the full branch name, so branches that read alike never share a slug.
+ */
 export function branchSlug(branch) {
-  const slug = branch
+  const readable = branch
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+/, "")
     .slice(0, 30)
     .replace(/-+$/, "");
-  return slug || "branch";
+  const hash = createHash("sha1").update(branch).digest("hex").slice(0, 6);
+  return `${readable || "branch"}-${hash}`;
 }
 
 /**
