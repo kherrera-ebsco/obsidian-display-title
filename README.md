@@ -12,7 +12,7 @@ No build tools are needed.
 
 1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/kherrera-ebsco/obsidian-display-title/releases/latest).
 2. Put them in `<your vault>/.obsidian/plugins/display-title/` (create the folder).
-3. In Obsidian, open **Settings → Community plugins**, then reload and enable **Display Title**.
+3. In Obsidian, open **Settings → Community plugins**. If Restricted mode is on, turn it off. Then reload the list and enable **Display Title**.
 
 Or install with [BRAT](https://github.com/TfTHacker/obsidian42-brat): add `kherrera-ebsco/obsidian-display-title`. BRAT can also install a `-dev` pre-release of a branch under test; see [CONTRIBUTING.md](CONTRIBUTING.md).
 

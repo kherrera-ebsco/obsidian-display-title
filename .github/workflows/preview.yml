@@ -45,13 +45,15 @@ jobs:
       - run: npm run build
       - name: Compute dev version
         id: version
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           base=$(node -p "require('./manifest.json').version")
+          stable_tags=$(gh release list --exclude-pre-releases --limit 1000 --json tagName --jq '.[].tagName')
           stable=false
-          if gh release list --exclude-pre-releases --json tagName --jq '.[].tagName' | grep -qx "$base"; then stable=true; fi
+          if grep -qx "$base" <<< "$stable_tags"; then stable=true; fi
           echo "version=$(node scripts/preview-version.mjs "$base" "$BRANCH" "$RUN" "$stable")" >> "$GITHUB_OUTPUT"
           echo "slug=$(node scripts/preview-version.mjs --slug "$BRANCH")" >> "$GITHUB_OUTPUT"
       - name: Stamp the dev version into the built manifest only
@@ -59,7 +61,12 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
       - name: Publish pre-release
+        shell: bash
         run: |
+          # A re-run of the same workflow run reuses its version; replace the earlier attempt.
+          if gh release view "$VERSION" > /dev/null 2>&1; then
+            gh release delete "$VERSION" --cleanup-tag --yes
+          fi
           gh release create "$VERSION" dist/main.js dist/manifest.json dist/styles.css \
             --prerelease --target "$SHA" --title "$VERSION" \
             --notes "Dev build of branch \`$BRANCH\` at commit $SHA. Not a stable release."
@@ -68,9 +75,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
       - name: Delete older dev releases of this branch
+        shell: bash
         run: |
-          tags=$(gh release list --limit 200 --json tagName --jq '.[].tagName' \
-            | grep -E -- "-dev\.${SLUG}\.[0-9]+$" | grep -vx "$VERSION" || true)
+          all_tags=$(gh release list --limit 1000 --json tagName --jq '.[].tagName')
+          tags=$(grep -E -- "-dev\.${SLUG}\.[0-9]+$" <<< "$all_tags" | grep -vx "$VERSION" || true)
           for tag in $tags; do gh release delete "$tag" --cleanup-tag --yes; done
         env:
           SLUG: ${{ steps.version.outputs.slug }}
@@ -86,6 +94,10 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    # Same group as the build job, so a build still running for this branch is cancelled first.
+    concurrency:
+      group: preview-${{ github.event.pull_request.head.ref }}
+      cancel-in-progress: true
     env:
       BRANCH: ${{ github.event.pull_request.head.ref }}
     steps:
@@ -97,11 +109,12 @@ jobs:
         with:
           node-version: 22
       - name: Delete this branch's dev releases and tags
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           slug=$(node scripts/preview-version.mjs --slug "$BRANCH")
-          tags=$(gh release list --limit 200 --json tagName --jq '.[].tagName' \
-            | grep -E -- "-dev\.${slug}\.[0-9]+$" || true)
+          all_tags=$(gh release list --limit 1000 --json tagName --jq '.[].tagName')
+          tags=$(grep -E -- "-dev\.${slug}\.[0-9]+$" <<< "$all_tags" || true)
           for tag in $tags; do gh release delete "$tag" --cleanup-tag --yes; done

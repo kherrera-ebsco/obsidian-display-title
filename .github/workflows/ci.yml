@@ -8,13 +8,14 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   check:
+    # A title or body edit only needs the pr-title job, and must not cancel a running check.
+    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
+    concurrency:
+      group: ci-${{ github.ref }}
+      cancel-in-progress: true
     permissions:
       contents: read
     steps:
