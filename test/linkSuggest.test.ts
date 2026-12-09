@@ -17,7 +17,22 @@ function setup(opts: { titles?: Record<string, string>; ignored?: string[] } = {
   const selected: unknown[] = [];
   // Stand-in for Obsidian's filename matcher: substring on the path.
   class Manager {
-    app = { metadataCache: { isUserIgnored: (p: string) => (opts.ignored ?? []).includes(p) } };
+    app = {
+      metadataCache: {
+        isUserIgnored: (p: string) => (opts.ignored ?? []).includes(p),
+        getFirstLinkpathDest: (p: string) => Object.values(files).find((x) => x.path === p + ".md" || x.path === p) ?? null,
+      },
+    };
+    getSourcePath() {
+      return "";
+    }
+    // Obsidian: aliases of the note filtered by the text, else a placeholder echoing the text.
+    getDisplaySuggestions(_r: unknown, path: string, subpath: string, display: string) {
+      const aliases = path === "Notes/zzz" ? ["Zed"] : [];
+      const file = (this as any).app.metadataCache.getFirstLinkpathDest(path);
+      const out = aliases.filter((a) => a.toLowerCase().includes(display.toLowerCase())).map((alias) => ({ type: "alias", alias, file, path: path + subpath, score: 0, matches: [[0, 0]] }));
+      return out.length ? out : [{ type: "alias", file: null, path: path + subpath, alias: display, score: 0, matches: [[0, display.length]] }];
+    }
     fileSuggestions: typeof entries | null = entries;
     async getFileSuggestions(_r: unknown, q: string) {
       const out: unknown[] = [];
@@ -259,6 +274,47 @@ describe("LinkSuggestAdapter", () => {
       const res = await query(s, "a");
       const fileRows = res.filter((i) => i.type === "file").map((i) => i.file);
       expect(new Set(fileRows).size).toBe(fileRows.length);
+    });
+  });
+
+  describe("display text popup ([[note|)", () => {
+    const display = (s: ReturnType<typeof setup>, path: string, q: string) =>
+      (s.suggest.suggestManager as any).getDisplaySuggestions({}, path, "", q) as any[];
+
+    it("offers the title first, ahead of the aliases", () => {
+      const s = setup();
+      s.adapter.enable();
+      expect(display(s, "Notes/zzz", "").map((i) => i.alias)).toEqual(["Alpha Title", "Zed"]);
+    });
+
+    it("offers the title for a note with no aliases, replacing the placeholder row", () => {
+      const s = setup({ titles: { "Notes/plain.md": "Plain Title" } });
+      s.adapter.enable();
+      const rows = display(s, "Notes/plain", "");
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ type: "alias", alias: "Plain Title", file: s.files.b, path: "Notes/plain" });
+    });
+
+    it("filters the title by what was typed", () => {
+      const s = setup();
+      s.adapter.enable();
+      expect(display(s, "Notes/zzz", "alp").map((i) => i.alias)).toEqual(["Alpha Title"]);
+      expect(display(s, "Notes/zzz", "ze").map((i) => i.alias)).toEqual(["Zed"]);
+      expect(display(s, "Notes/zzz", "qq").map((i) => i.alias)).toEqual(["qq"]);
+    });
+
+    it("does not repeat an alias equal to the title, and leaves untitled notes alone", () => {
+      const s = setup({ titles: { "Notes/zzz.md": "zed" } });
+      s.adapter.enable();
+      expect(display(s, "Notes/zzz", "").map((i) => i.alias)).toEqual(["Zed"]);
+      expect(display(s, "Notes/plain", "")[0].file).toBeNull();
+    });
+
+    it("restores Obsidian's behaviour on disable", () => {
+      const s = setup();
+      s.adapter.enable();
+      s.adapter.disable();
+      expect(display(s, "Notes/zzz", "").map((i) => i.alias)).toEqual(["Zed"]);
     });
   });
 

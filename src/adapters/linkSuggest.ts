@@ -26,6 +26,9 @@ interface SuggestManager {
   app: Plugin["app"];
   fileSuggestions: LinkSuggestion[] | null;
   getFileSuggestions(runnable: { isCancelled(): boolean }, query: string): Promise<LinkItem[]>;
+  /** The `[[note|` popup: the note's aliases filtered by the text typed after the pipe. */
+  getDisplaySuggestions?(runnable: unknown, path: string, subpath: string, display: string): LinkItem[];
+  getSourcePath?(): string;
 }
 interface LinkEditorSuggest {
   suggestManager?: SuggestManager;
@@ -130,6 +133,22 @@ export class LinkSuggestAdapter implements LocationAdapter {
       }),
       this.patchPopup(suggest),
     );
+    if (typeof (managerProto as SuggestManager).getDisplaySuggestions === "function") {
+      this.uninstallers.push(
+        around(managerProto as Required<SuggestManager>, {
+          getDisplaySuggestions: (next: Required<SuggestManager>["getDisplaySuggestions"]) =>
+            function (this: SuggestManager, runnable, path, subpath, display) {
+              const base = next.call(this, runnable, path, subpath, display);
+              try {
+                return adapter.withTitleOption(this, base, path, subpath, display);
+              } catch (e) {
+                adapter.warn(e);
+                return base;
+              }
+            },
+        }),
+      );
+    }
     this.managerProto = managerProto;
     this.patched = suggest;
   }
@@ -241,6 +260,39 @@ export class LinkSuggestAdapter implements LocationAdapter {
       const title = titled.get(i.file)?.title;
       return !title || i.alias?.trim().toLowerCase() !== title.trim().toLowerCase();
     });
+  }
+
+  /**
+   * In the `[[note|` popup Obsidian lists only the note's aliases (or, with none, one row echoing what
+   * was typed). Offer the display title too, first, unless an alias already says the same thing.
+   */
+  private withTitleOption(
+    manager: SuggestManager,
+    base: LinkItem[],
+    path: string,
+    subpath: string,
+    display: string,
+  ): LinkItem[] {
+    const sourcePath = manager.getSourcePath?.() ?? "";
+    const file = manager.app.metadataCache.getFirstLinkpathDest(path, sourcePath);
+    if (!file || file.extension !== "md") return base;
+    const title = safeTitle(this.titles, file)?.trim();
+    if (!title || !Array.isArray(base)) return base;
+    const hit = display ? this.deps.fuzzySearch(display)(title) : null;
+    if (display && !hit) return base;
+    const known = base.some((i) => i.file && i.alias?.trim().toLowerCase() === title.toLowerCase());
+    if (known) return base;
+    const row: LinkItem = {
+      type: "alias",
+      alias: title,
+      file,
+      path: path + subpath,
+      score: hit?.score ?? 0,
+      matches: (hit?.matches as Matches | undefined) ?? [],
+    };
+    // With no aliases Obsidian's only row is a placeholder (no file) echoing the typed text; keep it
+    // only when the title does not fit what was typed.
+    return [row, ...base.filter((i) => i.file)];
   }
 
   /**
