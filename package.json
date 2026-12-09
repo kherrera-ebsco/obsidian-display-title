@@ -1,14 +1,22 @@
 {
   "name": "obsidian-display-title",
   "version": "0.1.0",
-  "private": true,
-  "description": "Private Obsidian plugin that displays a frontmatter value instead of the note filename.",
+  "description": "Obsidian plugin that displays a frontmatter value instead of the note filename.",
+  "author": "Kevin Herrera",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kherrera-ebsco/obsidian-display-title.git"
+  },
+  "bugs": {
+    "url": "https://github.com/kherrera-ebsco/obsidian-display-title/issues"
+  },
+  "homepage": "https://github.com/kherrera-ebsco/obsidian-display-title#readme",
   "main": "dist/main.js",
   "scripts": {
     "build": "tsc --noEmit && node esbuild.config.mjs",
     "test": "vitest run"
   },
-  "license": "UNLICENSED",
   "devDependencies": {
     "@types/node": "26.6.6",
     "esbuild": "0.28.2",

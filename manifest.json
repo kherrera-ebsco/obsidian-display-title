@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "minAppVersion": "1.5.0",
   "description": "Shows a frontmatter property (title, aliases, ...) instead of the filename everywhere a note title is displayed.",
-  "author": "Private",
-  "isDesktopOnly": true
+  "author": "Kevin Herrera",
+  "isDesktopOnly": true,
+  "authorUrl": "https://github.com/kherrera-ebsco"
 }
