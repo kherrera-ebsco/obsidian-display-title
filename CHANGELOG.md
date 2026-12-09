@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/kherrera-ebsco/obsidian-display-title/compare/0.1.0...0.1.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* harden the dev pre-release workflow and tidy docs ([#3](https://github.com/kherrera-ebsco/obsidian-display-title/issues/3)) ([62194cb](https://github.com/kherrera-ebsco/obsidian-display-title/commit/62194cb54c7f830adce42ab94e02966646574e0a))
+
 ## 0.1.0 (2026-12-09)
 
 
