@@ -1,0 +1,101 @@
+name: Dev pre-release
+
+# Builds a GitHub pre-release (never "latest") for a branch so it can be tried through BRAT.
+# Trigger: add the `preview` label to a pull request from a branch in this repository, or run
+# the workflow manually on a branch. Closing the pull request deletes its dev releases.
+
+on:
+  pull_request:
+    types: [labeled, synchronize, closed]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  build:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' &&
+       github.event.action != 'closed' &&
+       (github.event.action != 'labeled' || github.event.label.name == 'preview') &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       contains(github.event.pull_request.labels.*.name, 'preview'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: preview-${{ github.head_ref || github.ref_name }}
+      cancel-in-progress: true
+    env:
+      BRANCH: ${{ github.head_ref || github.ref_name }}
+      SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      RUN: ${{ github.run_number }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run build
+      - name: Compute dev version
+        id: version
+        run: |
+          base=$(node -p "require('./manifest.json').version")
+          stable=false
+          if gh release list --exclude-pre-releases --json tagName --jq '.[].tagName' | grep -qx "$base"; then stable=true; fi
+          echo "version=$(node scripts/preview-version.mjs "$base" "$BRANCH" "$RUN" "$stable")" >> "$GITHUB_OUTPUT"
+          echo "slug=$(node scripts/preview-version.mjs --slug "$BRANCH")" >> "$GITHUB_OUTPUT"
+      - name: Stamp the dev version into the built manifest only
+        run: node -e "const fs=require('fs');const m=JSON.parse(fs.readFileSync('dist/manifest.json','utf8'));m.version=process.env.VERSION;fs.writeFileSync('dist/manifest.json',JSON.stringify(m,null,2)+'\n')"
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+      - name: Publish pre-release
+        run: |
+          gh release create "$VERSION" dist/main.js dist/manifest.json dist/styles.css \
+            --prerelease --target "$SHA" --title "$VERSION" \
+            --notes "Dev build of branch \`$BRANCH\` at commit $SHA. Not a stable release."
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+      - name: Delete older dev releases of this branch
+        run: |
+          tags=$(gh release list --limit 200 --json tagName --jq '.[].tagName' \
+            | grep -E -- "-dev\.${SLUG}\.[0-9]+$" | grep -vx "$VERSION" || true)
+          for tag in $tags; do gh release delete "$tag" --cleanup-tag --yes; done
+        env:
+          SLUG: ${{ steps.version.outputs.slug }}
+          VERSION: ${{ steps.version.outputs.version }}
+
+  cleanup:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      BRANCH: ${{ github.event.pull_request.head.ref }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Delete this branch's dev releases and tags
+        run: |
+          slug=$(node scripts/preview-version.mjs --slug "$BRANCH")
+          tags=$(gh release list --limit 200 --json tagName --jq '.[].tagName' \
+            | grep -E -- "-dev\.${slug}\.[0-9]+$" || true)
+          for tag in $tags; do gh release delete "$tag" --cleanup-tag --yes; done
