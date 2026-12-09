@@ -1,6 +1,6 @@
 {
   "name": "obsidian-display-title",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Obsidian plugin that displays a frontmatter value instead of the note filename.",
   "author": "Kevin Herrera",
