@@ -11,3 +11,7 @@ Installed 2026-12-02 with `npm install --before=2026-11-18T21:26:55Z`. All versi
 | obsidian | 1.14.4 | 2026-10-08T22:27:35.586Z |
 | typescript | 7.0.2 | 2026-07-08T15:55:18.431Z |
 | vitest | 5.1.1 | 2026-11-18T07:35:25.218Z |
+
+## Automated updates
+
+Dependabot proposes weekly updates for npm packages and GitHub Actions (workflow actions are pinned by commit SHA). A 7-day cooldown keeps brand-new releases out, in the spirit of the age rule above. Review each update PR, check `npm audit`, and keep versions pinned exactly.
