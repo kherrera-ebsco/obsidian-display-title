@@ -30,8 +30,6 @@ jobs:
       BRANCH: ${{ github.head_ref || github.ref_name }}
       SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       RUN: ${{ github.run_number }}
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -47,6 +45,9 @@ jobs:
       - run: npm run build
       - name: Compute dev version
         id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           base=$(node -p "require('./manifest.json').version")
           stable=false
@@ -64,6 +65,8 @@ jobs:
             --notes "Dev build of branch \`$BRANCH\` at commit $SHA. Not a stable release."
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
       - name: Delete older dev releases of this branch
         run: |
           tags=$(gh release list --limit 200 --json tagName --jq '.[].tagName' \
@@ -72,6 +75,8 @@ jobs:
         env:
           SLUG: ${{ steps.version.outputs.slug }}
           VERSION: ${{ steps.version.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
 
   cleanup:
     if: >-
@@ -83,8 +88,6 @@ jobs:
       contents: write
     env:
       BRANCH: ${{ github.event.pull_request.head.ref }}
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -94,6 +97,9 @@ jobs:
         with:
           node-version: 22
       - name: Delete this branch's dev releases and tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           slug=$(node scripts/preview-version.mjs --slug "$BRANCH")
           tags=$(gh release list --limit 200 --json tagName --jq '.[].tagName' \

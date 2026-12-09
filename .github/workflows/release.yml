@@ -51,14 +51,15 @@ jobs:
       - run: node scripts/check-versions.mjs "$TAG"
         env:
           TAG: ${{ needs.release-please.outputs.tag_name }}
+      - run: gh release upload "$TAG" dist/main.js dist/manifest.json dist/styles.css --clobber
+        env:
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+      # Attest after uploading: a failed attestation must never leave a published release without assets.
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: |
             dist/main.js
             dist/manifest.json
             dist/styles.css
-      - run: gh release upload "$TAG" dist/main.js dist/manifest.json dist/styles.css --clobber
-        env:
-          TAG: ${{ needs.release-please.outputs.tag_name }}
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
