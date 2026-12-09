@@ -2,6 +2,8 @@ import esbuild from "esbuild";
 import { builtinModules } from "node:module";
 import { copyFileSync, mkdirSync } from "node:fs";
 
+const dev = process.argv.includes("--dev");
+
 mkdirSync("dist", { recursive: true });
 await esbuild.build({
   entryPoints: ["src/main.ts"],
@@ -11,7 +13,8 @@ await esbuild.build({
   platform: "node",
   external: ["obsidian", "electron", "@codemirror/*", "@lezer/*", ...builtinModules],
   outfile: "dist/main.js",
-  sourcemap: "inline",
+  // Release builds ship no sourcemap; dev builds keep an inline one for debugging.
+  sourcemap: dev ? "inline" : false,
   logLevel: "info",
 });
 copyFileSync("manifest.json", "dist/manifest.json");
